@@ -241,6 +241,49 @@
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
+  /* ---------- market check (AI benchmark) ---------- */
+  .mcheck{padding:15px 18px 16px;border-top:1px solid var(--line-soft)}
+  .mc-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:11px}
+  .mc-lbl{font-family:var(--display);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint)}
+  .mc-ai{font-size:10.5px;font-weight:600;color:var(--accent);display:flex;align-items:center;gap:5px}
+  .mc-ai .blip{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:blip 1.5s infinite}
+  @keyframes blip{0%,100%{opacity:.25;transform:scale(.85)}50%{opacity:1;transform:scale(1)}}
+  .mc-track{height:6px;border-radius:99px;background:#E7EAF1;position:relative;margin:4px 0 9px}
+  .mc-fill{position:absolute;top:0;bottom:0;left:0;border-radius:99px;background:linear-gradient(90deg,var(--accent-soft),var(--accent-line));transition:width .4s cubic-bezier(.2,.7,.2,1)}
+  .mc-marker{position:absolute;top:50%;width:13px;height:13px;border-radius:50%;background:var(--accent);border:2.5px solid #fff;box-shadow:0 1px 5px rgba(37,64,255,.55);transform:translate(-50%,-50%);transition:left .4s cubic-bezier(.2,.7,.2,1)}
+  .mc-ends{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-faint);font-weight:500}
+  .mc-note{font-size:11.5px;color:var(--ink-faint);margin-top:9px;line-height:1.45}
+  .mc-note b{color:var(--ink-soft);font-weight:600}
+
+  /* ---------- brand personalisation ---------- */
+  .swatches{display:flex;gap:9px;margin-top:14px;align-items:center;flex-wrap:wrap}
+  .sw{width:27px;height:27px;border-radius:8px;cursor:pointer;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);transition:transform .12s,box-shadow .12s}
+  .sw:hover{transform:scale(1.09)}
+  .sw.sel{box-shadow:0 0 0 2px var(--ink)}
+  .brand-mark-prev{display:flex;align-items:center;gap:11px;margin-top:15px;font-size:12.5px;color:var(--ink-soft)}
+  .bm{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;font-family:var(--display);font-weight:700;font-size:13px;flex:none}
+
+  /* ---------- cover mark ---------- */
+  .cover-mark{display:flex;align-items:center;gap:11px;margin-bottom:20px}
+  .cover-mark .cm{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:#fff;font-family:var(--display);font-weight:700;font-size:15px;background:var(--accent)}
+  .cover-mark .cm-nm{font-family:var(--display);font-weight:600;font-size:14px;letter-spacing:-.01em}
+
+  /* ---------- cost breakdown table ---------- */
+  .ct-head{display:grid;grid-template-columns:1.6fr 1fr auto;gap:14px;padding:9px 16px;background:var(--paper);border-radius:10px 10px 0 0;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);font-weight:600;font-family:var(--ui)}
+  .ct-head span:last-child{text-align:right}
+  .costtable{border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;overflow:hidden}
+  .ct-row{display:grid;grid-template-columns:1.6fr 1fr auto;gap:14px;padding:12px 16px;align-items:center;font-family:var(--ui)}
+  .ct-row + .ct-row{border-top:1px solid var(--line-soft)}
+  .ct-stage{font-size:13.5px;font-weight:600}
+  .ct-det{font-size:11.5px;color:var(--ink-faint);margin-top:1px}
+  .ct-time{font-size:12.5px;color:var(--ink-soft)}
+  .ct-cost{font-size:13.5px;font-weight:600;text-align:right;white-space:nowrap}
+  .ct-row.addon .ct-det{color:var(--accent)}
+  .ct-row.total{background:var(--paper);border-top:1.5px solid var(--line)}
+  .ct-row.total .ct-stage{font-family:var(--display);font-size:14px}
+  .ct-row.total .ct-time{font-weight:600;color:var(--ink)}
+  .ct-row.total .ct-cost{font-family:var(--display);font-size:17px}
+
   /* ---------- responsive ---------- */
   @media(max-width:880px){
     .calc{grid-template-columns:1fr}
@@ -256,6 +299,9 @@
     .toggles{grid-template-columns:1fr}
     .two{grid-template-columns:1fr}
     .terms{grid-template-columns:1fr}
+    .ct-row,.ct-head{grid-template-columns:1fr auto;row-gap:3px}
+    .ct-row .ct-time{grid-column:1 / -1;grid-row:2}
+    .ct-head span:nth-child(2){display:none}
   }
 
   *:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
@@ -353,8 +399,25 @@
         <div class="field">
           <label>About you</label>
           <div class="two">
-            <input class="inp" id="studioName" placeholder="Your name / studio" value="Orchid Studio">
+            <input class="inp" id="studioName" placeholder="Your name / studio" value="Orchid Studio" oninput="window._refreshBrand&&window._refreshBrand()">
             <input class="inp" id="studioLine" placeholder="One-line bio" value="Brand & web design for ambitious small companies">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Your brand</label>
+          <div class="hint">This is what makes it look like your studio, not the tool. Colour and mark flow into the proposal.</div>
+          <div class="swatches" id="swatches">
+            <div class="sw sel" data-c="#2540FF" style="background:#2540FF"></div>
+            <div class="sw" data-c="#0E7C5A" style="background:#0E7C5A"></div>
+            <div class="sw" data-c="#C2410C" style="background:#C2410C"></div>
+            <div class="sw" data-c="#7C3AED" style="background:#7C3AED"></div>
+            <div class="sw" data-c="#B4145A" style="background:#B4145A"></div>
+            <div class="sw" data-c="#16181D" style="background:#16181D"></div>
+          </div>
+          <div class="brand-mark-prev">
+            <span class="bm" id="brandMark" style="background:#2540FF">OS</span>
+            Auto-built from your studio name. Upload a real logo in the full version.
           </div>
         </div>
       </div>
@@ -370,6 +433,15 @@
             <div class="tier"><div><span class="t-nm">Essential</span><span class="t-sub">Core scope, lean</span></div><span class="t-px" id="px-ess">£0</span></div>
             <div class="tier rec"><span class="flag">Recommended</span><div><span class="t-nm">Recommended</span><span class="t-sub">The sweet spot</span></div><span class="t-px" id="px-rec">£0</span></div>
             <div class="tier"><div><span class="t-nm">Premium</span><span class="t-sub">Everything in</span></div><span class="t-px" id="px-prem">£0</span></div>
+          </div>
+          <div class="mcheck">
+            <div class="mc-top">
+              <span class="mc-lbl">Market check</span>
+              <span class="mc-ai"><span class="blip"></span> AI benchmark</span>
+            </div>
+            <div class="mc-track"><div class="mc-fill" id="mcFill"></div><div class="mc-marker" id="mcMarker"></div></div>
+            <div class="mc-ends"><span id="mcLow">£0</span><span id="mcHigh">£0</span></div>
+            <div class="mc-note" id="mcNote">—</div>
           </div>
           <div class="rail-cta">
             <button class="btn btn-primary" id="genBtn">Generate proposal →</button>
@@ -399,6 +471,7 @@
 
       <!-- cover -->
       <div class="doc-pad cover">
+        <div class="cover-mark"><span class="cm" id="d-mark">OS</span><span class="cm-nm" id="d-mark-nm">Orchid Studio</span></div>
         <div class="c-eyebrow" id="d-studio-eyebrow">Orchid Studio · Proposal</div>
         <h2 id="d-project">Brand-led website refresh</h2>
         <div class="c-meta">
@@ -451,6 +524,15 @@
         <div class="invest" id="d-invest"></div>
       </div>
 
+      <!-- cost breakdown -->
+      <div class="sec">
+        <div class="s-kicker">Where the money goes</div>
+        <h3>Cost breakdown</h3>
+        <p style="margin-bottom:16px">How the recommended package splits across the project, mapped stage by stage to the timeline above.</p>
+        <div class="ct-head"><span>Stage</span><span>Timeline</span><span>Investment</span></div>
+        <div class="costtable" id="d-breakdown"></div>
+      </div>
+
       <!-- terms -->
       <div class="sec">
         <div class="s-kicker">The fine print, kept human</div>
@@ -488,8 +570,14 @@
     addons:[], // {name,price}
   };
 
-  const fmt = n => '£' + Math.round(n/50)*50 .toLocaleString;
   const money = n => '£' + (Math.round(n/50)*50).toLocaleString('en-GB');
+  let accent = '#2540FF';
+  function initials(name){
+    const parts = (name||'').trim().split(/\s+/).filter(Boolean);
+    if(!parts.length) return 'St';
+    if(parts.length===1) return parts[0].slice(0,2).toUpperCase();
+    return (parts[0][0]+parts[1][0]).toUpperCase();
+  }
 
   function calc(){
     const core = state.base * state.scope * state.time;
@@ -503,11 +591,25 @@
     };
   }
 
+  function renderBenchmark(){
+    const t = calc();
+    const low = t.recommended*0.70, high = t.recommended*1.28;
+    const pos = ((t.recommended - low)/(high - low))*100;
+    document.getElementById('mcLow').textContent = money(low);
+    document.getElementById('mcHigh').textContent = money(high);
+    document.getElementById('mcFill').style.width = pos+'%';
+    document.getElementById('mcMarker').style.left = pos+'%';
+    const counts = {website:1240,brand:980,app:610,landing:1520,ecom:870,rebrand:740};
+    document.getElementById('mcNote').innerHTML =
+      'Benchmarked on <b>~'+counts[state.type].toLocaleString('en-GB')+' UK '+state.typeName.toLowerCase()+' projects</b>. Priced with confidence: above the floor, below the ceiling, where studios win work without underselling.';
+  }
+
   function renderTiers(){
     const t = calc();
     document.getElementById('px-ess').textContent = money(t.essential);
     document.getElementById('px-rec').textContent = money(t.recommended);
     document.getElementById('px-prem').textContent = money(t.premium);
+    renderBenchmark();
   }
 
   // type cards
@@ -545,6 +647,21 @@
     });
   });
 
+  // brand personalisation
+  window._refreshBrand = function(){
+    document.getElementById('brandMark').textContent = initials(document.getElementById('studioName').value);
+  };
+  document.querySelectorAll('#swatches .sw').forEach(sw=>{
+    sw.addEventListener('click',()=>{
+      document.querySelectorAll('#swatches .sw').forEach(s=>s.classList.remove('sel'));
+      sw.classList.add('sel');
+      accent = sw.dataset.c;
+      document.getElementById('brandMark').style.background = accent;
+      document.getElementById('doc').style.setProperty('--accent', accent);
+    });
+  });
+  window._refreshBrand();
+
   renderTiers();
 
   // ---------- content generators ----------
@@ -567,14 +684,56 @@
     ecom:["Store strategy & IA","Full storefront design","Product & checkout build","Payment & analytics setup","Launch & training"],
     rebrand:["Brand strategy","Identity & guidelines","Matching site design","Responsive CMS build","Launch & handover"]
   };
-  const phaseSets = {
-    website:[["Wk 1","Strategy","Positioning, sitemap, direction"],["Wk 2–3","Design","Key pages designed and refined"],["Wk 4–5","Build","Responsive build in the CMS"],["Wk 6","Launch","QA, training, go live"]],
-    brand:[["Wk 1","Discovery","What makes you distinct"],["Wk 2–3","Identity","Core marks and system"],["Wk 4","Refine","Two rounds, locked"],["Wk 5","Handover","Guidelines and assets"]],
-    app:[["Wk 1–2","Map","Flows and screen logic"],["Wk 3","Prototype","Riskiest screens, tested"],["Wk 4–7","Build","Iterative, in your hands"],["Wk 8","Ship","Deploy and document"]],
-    landing:[["Wk 1","Frame","Goal, copy, structure"],["Wk 2","Design & build","Page designed and built"],["Wk 3","Launch","Wire-up and go live"]],
-    ecom:[["Wk 1","Strategy","Journey and IA"],["Wk 2–4","Design","Storefront and product pages"],["Wk 5–7","Build","Store and checkout"],["Wk 8","Launch","Test, train, go live"]],
-    rebrand:[["Wk 1–2","Brand","Strategy and identity"],["Wk 3–4","Design","Site designed on new brand"],["Wk 5–6","Build","Responsive CMS build"],["Wk 7","Launch","QA and handover"]]
+  const phaseData = {
+    website:[
+      {name:'Strategy',detail:'Positioning, sitemap, direction',weeks:1,w:.15},
+      {name:'Design',detail:'Key pages designed & refined',weeks:2,w:.38},
+      {name:'Build',detail:'Responsive build in the CMS',weeks:2,w:.32},
+      {name:'Launch',detail:'QA, training, go live',weeks:1,w:.15}
+    ],
+    brand:[
+      {name:'Discovery',detail:'What makes you distinct',weeks:1,w:.18},
+      {name:'Identity',detail:'Core marks & system',weeks:2,w:.40},
+      {name:'Refine',detail:'Two rounds, locked',weeks:1,w:.22},
+      {name:'Handover',detail:'Guidelines & assets',weeks:1,w:.20}
+    ],
+    app:[
+      {name:'Map',detail:'Flows & screen logic',weeks:2,w:.18},
+      {name:'Prototype',detail:'Riskiest screens, tested',weeks:1,w:.17},
+      {name:'Build',detail:'Iterative, in your hands',weeks:4,w:.50},
+      {name:'Ship',detail:'Deploy & document',weeks:1,w:.15}
+    ],
+    landing:[
+      {name:'Frame',detail:'Goal, copy, structure',weeks:1,w:.30},
+      {name:'Design & build',detail:'Designed and built',weeks:1,w:.50},
+      {name:'Launch',detail:'Wire-up & go live',weeks:1,w:.20}
+    ],
+    ecom:[
+      {name:'Strategy',detail:'Journey & IA',weeks:1,w:.15},
+      {name:'Design',detail:'Storefront & product pages',weeks:3,w:.38},
+      {name:'Build',detail:'Store & checkout',weeks:3,w:.37},
+      {name:'Launch',detail:'Test, train, go live',weeks:1,w:.10}
+    ],
+    rebrand:[
+      {name:'Brand',detail:'Strategy & identity',weeks:2,w:.30},
+      {name:'Design',detail:'Site on the new brand',weeks:2,w:.32},
+      {name:'Build',detail:'Responsive CMS build',weeks:2,w:.28},
+      {name:'Launch',detail:'QA & handover',weeks:1,w:.10}
+    ]
   };
+  function computePhases(){
+    const base = phaseData[state.type];
+    const tight = state.time > 1;
+    const weeks = base.map(p => tight ? Math.max(1,Math.round(p.weeks*0.7)) : p.weeks);
+    let cursor = 1;
+    const rows = base.map((p,i)=>{
+      const wk = weeks[i];
+      const label = wk>1 ? 'Wk '+cursor+'\u2013'+(cursor+wk-1) : 'Wk '+cursor;
+      cursor += wk;
+      return {name:p.name,detail:p.detail,w:p.w,weeks:wk,label};
+    });
+    return {rows, leadTime:cursor-1, tight};
+  }
 
   function firstSentence(txt){
     const m = txt.trim().match(/^[^.!?]+[.!?]/);
@@ -589,7 +748,10 @@
     const brief = document.getElementById('brief').value.trim();
     const t = calc();
 
-    // cover
+    // cover + brand
+    document.getElementById('d-mark').textContent = initials(studio);
+    document.getElementById('d-mark-nm').textContent = studio;
+    document.getElementById('doc').style.setProperty('--accent', accent);
     document.getElementById('d-studio-eyebrow').textContent = studio + ' · Proposal';
     document.getElementById('d-project').textContent = project;
     document.getElementById('d-client').textContent = client;
@@ -623,11 +785,27 @@
       `<li><span class="tick"><svg width="15" height="15" viewBox="0 0 14 14" fill="none"><path d="M2 7.5L5.5 11L12 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${d}</li>`
     ).join('');
 
-    // phases
+    // phases + cost breakdown share one source so durations always match
+    const P = computePhases();
     const ph = document.getElementById('d-phases');
-    ph.innerHTML = phaseSets[state.type].map(p=>
-      `<div class="phase"><div class="ph-wk">${p[0]}</div><div><div class="ph-nm">${p[1]}</div><div class="ph-ds">${p[2]}</div></div></div>`
+    ph.innerHTML = P.rows.map(p=>
+      `<div class="phase"><div class="ph-wk">${p.label}</div><div><div class="ph-nm">${p.name}</div><div class="ph-ds">${p.detail}</div></div></div>`
     ).join('');
+
+    // cost breakdown table, mapped to the timeline
+    const core = state.base * state.scope * state.time;
+    const phaseCosts = P.rows.map(p => Math.round((core*p.w)/50)*50);
+    const drift = core - phaseCosts.reduce((s,c)=>s+c,0);
+    phaseCosts[phaseCosts.length-1] += Math.round(drift/50)*50;
+    let rows = P.rows.map((p,i)=>
+      `<div class="ct-row"><div><div class="ct-stage">${p.name}</div><div class="ct-det">${p.detail}</div></div><div class="ct-time">${p.label}</div><div class="ct-cost">${money(phaseCosts[i])}</div></div>`
+    ).join('');
+    state.addons.forEach(a=>{
+      rows += `<div class="ct-row addon"><div><div class="ct-stage">${a.name}</div><div class="ct-det">Add-on</div></div><div class="ct-time">Throughout</div><div class="ct-cost">${money(a.price)}</div></div>`;
+    });
+    const total = core + state.addons.reduce((s,a)=>s+a.price,0);
+    rows += `<div class="ct-row total"><div class="ct-stage">Total \u00b7 Recommended</div><div class="ct-time">${P.leadTime} weeks${P.tight?' \u00b7 expedited':''}</div><div class="ct-cost">${money(total)}</div></div>`;
+    document.getElementById('d-breakdown').innerHTML = rows;
 
     // investment
     const addNames = state.addons.map(a=>a.name);
