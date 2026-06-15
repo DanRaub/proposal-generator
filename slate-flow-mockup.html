@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Slate — calculator to proposal flow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;450;500;600&family=Newsreader:ital,opsz,wght@0,18..72,400;0,18..72,500;1,18..72,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F4F5F8;
+    --card:#FFFFFF;
+    --ink:#15171A;
+    --ink-soft:#5B616B;
+    --ink-faint:#8A909B;
+    --line:#E6E8EE;
+    --line-soft:#EEF0F4;
+    --accent:#2540FF;
+    --accent-press:#1C33D6;
+    --accent-soft:#ECEFFF;
+    --accent-line:#C9D2FF;
+    --success:#15A05A;
+    --success-soft:#E6F6ED;
+    --radius:14px;
+    --radius-sm:10px;
+    --shadow:0 1px 2px rgba(21,23,26,.04), 0 12px 30px -12px rgba(21,23,26,.12);
+    --shadow-soft:0 1px 2px rgba(21,23,26,.04), 0 8px 20px -14px rgba(21,23,26,.10);
+    --ui:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    --display:'Space Grotesk',var(--ui);
+    --doc:'Newsreader',Georgia,serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:var(--ui);
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    font-feature-settings:"cv05" 1,"ss03" 1;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:30;
+    background:rgba(244,245,248,.82);
+    backdrop-filter:saturate(160%) blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar-in{display:flex;align-items:center;gap:20px;height:60px}
+  .brand{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:-.02em}
+  .brand .mark{
+    width:24px;height:24px;border-radius:7px;background:var(--ink);
+    display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700;
+    transform:rotate(-4deg);
+  }
+  .steps{display:flex;align-items:center;gap:6px;margin-left:8px}
+  .step{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-faint);font-weight:500}
+  .step .dot{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:11px;font-weight:600;background:var(--card)}
+  .step.active{color:var(--ink)}
+  .step.active .dot{border-color:var(--accent);background:var(--accent);color:#fff}
+  .step.done .dot{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .step-sep{width:22px;height:1px;background:var(--line)}
+  .topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .ghost-pill{font-size:12.5px;color:var(--ink-soft);padding:6px 11px;border:1px solid var(--line);border-radius:99px;background:var(--card)}
+
+  /* ---------- screens ---------- */
+  .screen{display:none;animation:rise .45s cubic-bezier(.2,.7,.2,1)}
+  .screen.on{display:block}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  .lede{padding:38px 0 22px}
+  .eyebrow{font-family:var(--display);font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  .lede h1{font-family:var(--display);font-weight:600;font-size:30px;letter-spacing:-.025em;margin-top:10px;line-height:1.1}
+  .lede p{color:var(--ink-soft);margin-top:8px;max-width:46ch;font-size:15px}
+
+  /* ---------- calculator layout ---------- */
+  .calc{display:grid;grid-template-columns:1fr 372px;gap:28px;align-items:start;padding-bottom:60px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-soft)}
+  .field{padding:22px 24px;border-bottom:1px solid var(--line-soft)}
+  .field:last-child{border-bottom:0}
+  .field > label{display:block;font-size:13.5px;font-weight:600;letter-spacing:-.01em}
+  .field .hint{font-size:12.5px;color:var(--ink-faint);margin-top:2px}
+
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+  .opt{
+    border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 12px 13px;
+    background:var(--card);cursor:pointer;text-align:left;transition:border-color .15s,background .15s,transform .08s;
+    font-family:var(--ui);
+  }
+  .opt:hover{border-color:#cfd3dc}
+  .opt:active{transform:translateY(1px)}
+  .opt .ic{font-size:17px;line-height:1}
+  .opt .nm{display:block;font-size:13px;font-weight:600;margin-top:9px}
+  .opt .px{display:block;font-size:11.5px;color:var(--ink-faint);margin-top:1px}
+  .opt.sel{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+  .opt.sel .px{color:var(--accent)}
+
+  .seg{display:inline-flex;background:var(--line-soft);border-radius:99px;padding:3px;margin-top:14px;gap:2px}
+  .seg button{
+    border:0;background:transparent;font-family:var(--ui);font-size:12.5px;font-weight:600;color:var(--ink-soft);
+    padding:7px 15px;border-radius:99px;cursor:pointer;transition:.15s;white-space:nowrap;
+  }
+  .seg button.sel{background:var(--card);color:var(--ink);box-shadow:var(--shadow-soft)}
+
+  .toggles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+  .tog{
+    display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:var(--radius-sm);
+    padding:11px 13px;cursor:pointer;transition:.15s;user-select:none;
+  }
+  .tog:hover{border-color:#cfd3dc}
+  .tog.sel{border-color:var(--accent);background:var(--accent-soft)}
+  .tog .box{width:18px;height:18px;border-radius:6px;border:1.5px solid var(--line);display:grid;place-items:center;flex:none;transition:.15s}
+  .tog.sel .box{background:var(--accent);border-color:var(--accent)}
+  .tog .box svg{opacity:0;transition:.15s}
+  .tog.sel .box svg{opacity:1}
+  .tog .tg-nm{font-size:13px;font-weight:550}
+
+  .inp,.ta{
+    width:100%;font-family:var(--ui);font-size:14px;color:var(--ink);
+    border:1px solid var(--line);border-radius:var(--radius-sm);padding:11px 13px;margin-top:12px;
+    background:var(--card);transition:.15s;resize:vertical;
+  }
+  .inp:focus,.ta:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .ta{min-height:78px;line-height:1.45}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+  /* ---------- estimate rail ---------- */
+  .rail{position:sticky;top:84px}
+  .rail-head{padding:18px 20px 14px;border-bottom:1px solid var(--line-soft)}
+  .rail-head .lbl{font-family:var(--display);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint)}
+  .rail-head .ttl{font-size:14px;font-weight:600;margin-top:4px}
+  .tiers{padding:8px}
+  .tier{
+    display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+    padding:13px 12px;border-radius:var(--radius-sm);position:relative;
+  }
+  .tier .t-nm{font-size:13px;font-weight:600}
+  .tier .t-sub{font-size:11.5px;color:var(--ink-faint);font-weight:450;display:block;margin-top:1px}
+  .tier .t-px{font-family:var(--display);font-size:18px;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
+  .tier.rec{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-line)}
+  .tier.rec .t-px{color:var(--accent)}
+  .tier .flag{position:absolute;top:-7px;right:12px;font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--accent);padding:2px 7px;border-radius:99px}
+  .rail-cta{padding:14px 16px 18px}
+  .btn{
+    width:100%;font-family:var(--ui);font-size:14px;font-weight:600;cursor:pointer;
+    border:0;border-radius:var(--radius-sm);padding:13px 16px;transition:.15s;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .btn-primary{background:var(--accent);color:#fff;box-shadow:0 1px 2px rgba(37,64,255,.4),0 8px 16px -8px rgba(37,64,255,.5)}
+  .btn-primary:hover{background:var(--accent-press)}
+  .btn-primary:active{transform:translateY(1px)}
+  .rail-note{text-align:center;font-size:11.5px;color:var(--ink-faint);margin-top:10px}
+
+  /* ---------- proposal screen ---------- */
+  .proposal-screen{padding:24px 0 70px}
+  .doc-toolbar{
+    display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);
+    border-radius:99px;padding:7px 8px 7px 16px;box-shadow:var(--shadow-soft);margin-bottom:22px;
+  }
+  .share-url{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-soft);min-width:0;flex:1}
+  .share-url .lock{color:var(--success);flex:none}
+  .share-url code{font-family:var(--ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tb-btn{
+    font-family:var(--ui);font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--line);
+    background:var(--card);color:var(--ink);padding:8px 13px;border-radius:99px;transition:.15s;white-space:nowrap;
+    display:inline-flex;align-items:center;gap:6px;flex:none;
+  }
+  .tb-btn:hover{border-color:#cfd3dc;background:var(--paper)}
+  .tb-btn.dark{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .tb-btn.dark:hover{background:#000}
+
+  .doc{
+    background:var(--card);border:1px solid var(--line);border-radius:18px;
+    box-shadow:var(--shadow);overflow:hidden;max-width:760px;margin:0 auto;
+  }
+  .doc-pad{padding:54px 60px}
+  .doc-accent{height:5px;background:linear-gradient(90deg,var(--accent),#5E74FF)}
+
+  .cover .c-eyebrow{font-family:var(--display);font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+  .cover h2{font-family:var(--doc);font-weight:500;font-size:40px;line-height:1.08;letter-spacing:-.01em;margin-top:14px}
+  .cover .c-meta{display:flex;flex-wrap:wrap;gap:26px;margin-top:26px;padding-top:22px;border-top:1px solid var(--line-soft)}
+  .c-meta .m{font-size:13px}
+  .c-meta .m .k{color:var(--ink-faint);font-size:11px;letter-spacing:.04em;text-transform:uppercase;display:block;margin-bottom:3px;font-weight:600}
+  .c-meta .m .v{font-weight:550}
+
+  .sec{padding:32px 60px;border-top:1px solid var(--line-soft)}
+  .sec .s-kicker{font-family:var(--display);font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:12px}
+  .sec h3{font-family:var(--doc);font-weight:500;font-size:24px;letter-spacing:-.01em;margin-bottom:12px}
+  .sec p{font-size:15.5px;color:#33373E;line-height:1.62;font-family:var(--doc)}
+  .sec p + p{margin-top:12px}
+
+  .deliv{list-style:none;display:grid;gap:1px;margin-top:6px;background:var(--line-soft);border-radius:12px;overflow:hidden;border:1px solid var(--line-soft)}
+  .deliv li{display:flex;gap:12px;align-items:flex-start;padding:13px 16px;background:var(--card);font-size:14.5px}
+  .deliv li .tick{color:var(--accent);flex:none;margin-top:2px}
+
+  .phases{display:grid;gap:10px;margin-top:4px}
+  .phase{display:grid;grid-template-columns:118px 1fr;gap:18px;align-items:start;padding:12px 0;border-bottom:1px dashed var(--line)}
+  .phase:last-child{border-bottom:0}
+  .phase .ph-wk{font-family:var(--display);font-size:12.5px;font-weight:600;color:var(--accent);letter-spacing:.02em}
+  .phase .ph-nm{font-size:14.5px;font-weight:600;font-family:var(--ui)}
+  .phase .ph-ds{font-size:13.5px;color:var(--ink-soft);margin-top:2px;font-family:var(--ui)}
+
+  /* investment block in doc */
+  .invest{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+  .pkg{border:1px solid var(--line);border-radius:14px;padding:18px 16px;position:relative;background:var(--card)}
+  .pkg.rec{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 14px 30px -16px rgba(37,64,255,.4)}
+  .pkg .p-flag{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--accent);padding:3px 9px;border-radius:99px;white-space:nowrap}
+  .pkg .p-nm{font-family:var(--display);font-size:13px;font-weight:600}
+  .pkg .p-px{font-family:var(--display);font-size:25px;font-weight:600;letter-spacing:-.02em;margin-top:8px;font-family:var(--ui)}
+  .pkg .p-px small{font-size:12px;font-weight:500;color:var(--ink-faint)}
+  .pkg .p-inc{list-style:none;margin-top:14px;display:grid;gap:8px}
+  .pkg .p-inc li{font-size:12.5px;color:var(--ink-soft);display:flex;gap:7px;align-items:flex-start;font-family:var(--ui)}
+  .pkg .p-inc li .d{color:var(--accent);flex:none}
+
+  .terms{display:grid;grid-template-columns:1fr 1fr;gap:10px 26px;margin-top:4px}
+  .term .k{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-faint);font-weight:600;margin-bottom:3px;font-family:var(--ui)}
+  .term .v{font-size:14px;font-family:var(--ui)}
+
+  .accept-sec{padding:38px 60px;background:linear-gradient(180deg,#FAFBFF,#F2F4FF);border-top:1px solid var(--line-soft);text-align:center}
+  .accept-sec h3{font-family:var(--doc);font-weight:500;font-size:24px;margin-bottom:6px}
+  .accept-sec p{font-size:14px;color:var(--ink-soft);margin-bottom:20px}
+  .accept-btn{
+    font-family:var(--ui);font-size:15px;font-weight:600;color:#fff;background:var(--ink);
+    border:0;border-radius:12px;padding:15px 30px;cursor:pointer;transition:.18s;
+    display:inline-flex;align-items:center;gap:9px;box-shadow:0 10px 24px -10px rgba(21,23,26,.5);
+  }
+  .accept-btn:hover{transform:translateY(-1px)}
+  .accept-btn.done{background:var(--success);pointer-events:none;box-shadow:none}
+
+  .doc-foot{padding:16px 60px;border-top:1px solid var(--line-soft);display:flex;align-items:center;justify-content:center;gap:7px;font-size:12px;color:var(--ink-faint)}
+  .doc-foot .mini{width:16px;height:16px;border-radius:5px;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:9px;font-weight:700;transform:rotate(-4deg)}
+
+  .toast{
+    position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:#fff;font-size:13.5px;font-weight:500;padding:11px 18px;border-radius:99px;
+    box-shadow:0 14px 30px -10px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:.28s cubic-bezier(.2,.7,.2,1);z-index:60;
+    display:flex;align-items:center;gap:8px;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ---------- responsive ---------- */
+  @media(max-width:880px){
+    .calc{grid-template-columns:1fr}
+    .rail{position:static}
+    .cards{grid-template-columns:1fr 1fr}
+    .invest{grid-template-columns:1fr}
+    .doc-pad,.sec,.accept-sec,.doc-foot{padding-left:26px;padding-right:26px}
+    .cover h2{font-size:30px}
+    .steps{display:none}
+  }
+  @media(max-width:520px){
+    .cards{grid-template-columns:1fr}
+    .toggles{grid-template-columns:1fr}
+    .two{grid-template-columns:1fr}
+    .terms{grid-template-columns:1fr}
+  }
+
+  *:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* ---------- print (the "Download PDF" path) ---------- */
+  @media print{
+    .topbar,.doc-toolbar,.toast{display:none!important}
+    body{background:#fff}
+    .proposal-screen{padding:0}
+    .doc{border:0;box-shadow:none;border-radius:0;max-width:100%}
+    .sec,.accept-sec{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap topbar-in">
+    <div class="brand"><span class="mark">S</span> Slate</div>
+    <div class="steps">
+      <div class="step active" id="st1"><span class="dot">1</span> Estimate</div>
+      <div class="step-sep"></div>
+      <div class="step" id="st2"><span class="dot">2</span> Proposal</div>
+    </div>
+    <div class="topbar-right">
+      <span class="ghost-pill">Draft · auto-saved</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SCREEN 1: CALCULATOR ============ -->
+<div class="screen on" id="screen-calc">
+  <div class="wrap">
+    <div class="lede">
+      <div class="eyebrow">New pitch</div>
+      <h1>What are you quoting?</h1>
+      <p>Answer a few questions. We price it, structure it, and turn it into a proposal you'd be proud to send.</p>
+    </div>
+
+    <div class="calc">
+      <!-- form -->
+      <div class="panel">
+        <div class="field">
+          <label>Type of work</label>
+          <div class="hint">Sets the base scope and pricing.</div>
+          <div class="cards" id="typeCards">
+            <button class="opt sel" data-type="website" data-base="4500"><span class="ic">🖥️</span><span class="nm">Website</span><span class="px">from £3.4k</span></button>
+            <button class="opt" data-type="brand" data-base="3800"><span class="ic">✦</span><span class="nm">Brand identity</span><span class="px">from £2.9k</span></button>
+            <button class="opt" data-type="app" data-base="9000"><span class="ic">⚙︎</span><span class="nm">Web app</span><span class="px">from £6.8k</span></button>
+            <button class="opt" data-type="landing" data-base="1800"><span class="ic">⚑</span><span class="nm">Landing page</span><span class="px">from £1.4k</span></button>
+            <button class="opt" data-type="ecom" data-base="6500"><span class="ic">🛍️</span><span class="nm">E-commerce</span><span class="px">from £4.9k</span></button>
+            <button class="opt" data-type="rebrand" data-base="5200"><span class="ic">↻</span><span class="nm">Brand + site</span><span class="px">from £3.9k</span></button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Scope</label>
+          <div class="seg" id="scopeSeg">
+            <button data-mult="0.7">Small</button>
+            <button class="sel" data-mult="1">Standard</button>
+            <button data-mult="1.5">Large</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Timeline</label>
+          <div class="seg" id="timeSeg">
+            <button class="sel" data-mult="1">Comfortable</button>
+            <button data-mult="1.2">Tight · rush fee</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Add-ons</label>
+          <div class="hint">Bundled into the higher tiers automatically.</div>
+          <div class="toggles" id="addons">
+            <div class="tog" data-add="500" data-name="Copywriting"><span class="box"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6.5L4.5 9L10 3" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tg-nm">Copywriting</span></div>
+            <div class="tog" data-add="450" data-name="SEO setup"><span class="box"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6.5L4.5 9L10 3" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tg-nm">SEO setup</span></div>
+            <div class="tog" data-add="700" data-name="Analytics & CRO"><span class="box"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6.5L4.5 9L10 3" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tg-nm">Analytics &amp; CRO</span></div>
+            <div class="tog" data-add="600" data-name="3 months support"><span class="box"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6.5L4.5 9L10 3" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tg-nm">3 months support</span></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>About them</label>
+          <div class="hint">Drop in their brief or a few notes. We'll open the proposal by showing them you listened.</div>
+          <div class="two">
+            <input class="inp" id="clientName" placeholder="Client / company" value="Harbour & Co">
+            <input class="inp" id="projectName" placeholder="Project name" value="Brand-led website refresh">
+          </div>
+          <textarea class="ta" id="brief" placeholder="Paste their brief...">Harbour & Co are a specialty coffee roaster opening their first flagship. Their current site looks dated, doesn't reflect the quality of the product, and isn't converting wholesale enquiries. They want something warmer and more premium that drives both retail and wholesale.</textarea>
+        </div>
+
+        <div class="field">
+          <label>About you</label>
+          <div class="two">
+            <input class="inp" id="studioName" placeholder="Your name / studio" value="Orchid Studio">
+            <input class="inp" id="studioLine" placeholder="One-line bio" value="Brand & web design for ambitious small companies">
+          </div>
+        </div>
+      </div>
+
+      <!-- estimate rail -->
+      <div class="rail">
+        <div class="panel">
+          <div class="rail-head">
+            <div class="lbl">Suggested pricing</div>
+            <div class="ttl">Three tiers, anchored to convert</div>
+          </div>
+          <div class="tiers" id="tiers">
+            <div class="tier"><div><span class="t-nm">Essential</span><span class="t-sub">Core scope, lean</span></div><span class="t-px" id="px-ess">£0</span></div>
+            <div class="tier rec"><span class="flag">Recommended</span><div><span class="t-nm">Recommended</span><span class="t-sub">The sweet spot</span></div><span class="t-px" id="px-rec">£0</span></div>
+            <div class="tier"><div><span class="t-nm">Premium</span><span class="t-sub">Everything in</span></div><span class="t-px" id="px-prem">£0</span></div>
+          </div>
+          <div class="rail-cta">
+            <button class="btn btn-primary" id="genBtn">Generate proposal →</button>
+            <div class="rail-note">Editable before you send · ~10 seconds</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SCREEN 2: PROPOSAL ============ -->
+<div class="screen" id="screen-proposal">
+  <div class="wrap proposal-screen">
+    <div class="doc-toolbar">
+      <div class="share-url">
+        <svg class="lock" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M4 6V4.5a3 3 0 016 0V6M3 6h8v6H3z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        <code id="shareUrl">slate.so/p/harbour-co-x9k2</code>
+      </div>
+      <button class="tb-btn" id="backBtn">← Edit</button>
+      <button class="tb-btn" id="copyBtn">Copy link</button>
+      <button class="tb-btn dark" id="pdfBtn">Download PDF</button>
+    </div>
+
+    <div class="doc" id="doc">
+      <div class="doc-accent"></div>
+
+      <!-- cover -->
+      <div class="doc-pad cover">
+        <div class="c-eyebrow" id="d-studio-eyebrow">Orchid Studio · Proposal</div>
+        <h2 id="d-project">Brand-led website refresh</h2>
+        <div class="c-meta">
+          <div class="m"><span class="k">Prepared for</span><span class="v" id="d-client">Harbour &amp; Co</span></div>
+          <div class="m"><span class="k">Prepared by</span><span class="v" id="d-studio">Orchid Studio</span></div>
+          <div class="m"><span class="k">Date</span><span class="v" id="d-date">—</span></div>
+          <div class="m"><span class="k">Valid for</span><span class="v">30 days</span></div>
+        </div>
+      </div>
+
+      <!-- a bit about them -->
+      <div class="sec">
+        <div class="s-kicker">Where you're at</div>
+        <h3>What we understand</h3>
+        <p id="d-understand">—</p>
+      </div>
+
+      <!-- about you -->
+      <div class="sec">
+        <div class="s-kicker">Who you're working with</div>
+        <h3 id="d-about-h">Orchid Studio</h3>
+        <p id="d-about">—</p>
+      </div>
+
+      <!-- approach -->
+      <div class="sec">
+        <div class="s-kicker">How we'll work</div>
+        <h3>Our approach</h3>
+        <p id="d-approach">—</p>
+      </div>
+
+      <!-- deliverables -->
+      <div class="sec">
+        <div class="s-kicker">What you get</div>
+        <h3>Deliverables</h3>
+        <ul class="deliv" id="d-deliv"></ul>
+      </div>
+
+      <!-- timeline -->
+      <div class="sec">
+        <div class="s-kicker">When</div>
+        <h3>Timeline</h3>
+        <div class="phases" id="d-phases"></div>
+      </div>
+
+      <!-- investment -->
+      <div class="sec">
+        <div class="s-kicker">The numbers</div>
+        <h3>Investment</h3>
+        <div class="invest" id="d-invest"></div>
+      </div>
+
+      <!-- terms -->
+      <div class="sec">
+        <div class="s-kicker">The fine print, kept human</div>
+        <h3>What's included</h3>
+        <div class="terms">
+          <div class="term"><div class="k">Payment</div><div class="v">50% to start, 50% on launch</div></div>
+          <div class="term"><div class="k">Revisions</div><div class="v">Two rounds per stage</div></div>
+          <div class="term"><div class="k">Timeline holds</div><div class="v">From deposit + assets received</div></div>
+          <div class="term"><div class="k">Not included</div><div class="v">Stock imagery, paid fonts, hosting</div></div>
+        </div>
+      </div>
+
+      <!-- accept -->
+      <div class="accept-sec">
+        <h3>Ready when you are</h3>
+        <p>One click to approve. We'll send the deposit invoice and a kickoff date.</p>
+        <button class="accept-btn" id="acceptBtn">
+          <svg width="16" height="16" viewBox="0 0 14 14" fill="none"><path d="M2 7.5L5.5 11L12 3.5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Accept this proposal
+        </button>
+      </div>
+
+      <div class="doc-foot"><span class="mini">S</span> Built with Slate</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const state = {
+    type:'website', base:4500, typeName:'Website',
+    scope:1, time:1,
+    addons:[], // {name,price}
+  };
+
+  const fmt = n => '£' + Math.round(n/50)*50 .toLocaleString;
+  const money = n => '£' + (Math.round(n/50)*50).toLocaleString('en-GB');
+
+  function calc(){
+    const core = state.base * state.scope * state.time;
+    const addTotal = state.addons.reduce((s,a)=>s+a.price,0);
+    const rec = core + addTotal;
+    return {
+      essential: core * 0.78,
+      recommended: rec,
+      premium: rec * 1.42,
+      core, addTotal
+    };
+  }
+
+  function renderTiers(){
+    const t = calc();
+    document.getElementById('px-ess').textContent = money(t.essential);
+    document.getElementById('px-rec').textContent = money(t.recommended);
+    document.getElementById('px-prem').textContent = money(t.premium);
+  }
+
+  // type cards
+  document.querySelectorAll('#typeCards .opt').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('#typeCards .opt').forEach(b=>b.classList.remove('sel'));
+      btn.classList.add('sel');
+      state.type = btn.dataset.type;
+      state.base = +btn.dataset.base;
+      state.typeName = btn.querySelector('.nm').textContent;
+      renderTiers();
+    });
+  });
+  // segmented
+  function wireSeg(id, key){
+    document.querySelectorAll('#'+id+' button').forEach(b=>{
+      b.addEventListener('click',()=>{
+        document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.remove('sel'));
+        b.classList.add('sel');
+        state[key] = +b.dataset.mult;
+        renderTiers();
+      });
+    });
+  }
+  wireSeg('scopeSeg','scope');
+  wireSeg('timeSeg','time');
+  // addons
+  document.querySelectorAll('#addons .tog').forEach(t=>{
+    t.addEventListener('click',()=>{
+      t.classList.toggle('sel');
+      const name=t.dataset.name, price=+t.dataset.add;
+      if(t.classList.contains('sel')) state.addons.push({name,price});
+      else state.addons = state.addons.filter(a=>a.name!==name);
+      renderTiers();
+    });
+  });
+
+  renderTiers();
+
+  // ---------- content generators ----------
+  const approaches = {
+    website:"We start with a short strategy session to lock positioning and priorities, then move into design in the browser so you see real pages, not flat mockups. Build, refine against your feedback, and launch with you trained to run it yourself.",
+    brand:"We begin with discovery to find what makes you distinct, then develop a core identity, refine it together, and hand over a complete toolkit so the brand stays consistent everywhere it shows up.",
+    app:"We map the core flows first, prototype the riskiest screens early, and build in tight loops so you're testing real functionality throughout rather than waiting for a big reveal at the end.",
+    landing:"We pin down the single action this page needs to drive, write to that, design around it, and ship fast so you can start measuring and improving quickly.",
+    ecom:"We design the buying journey end to end, build it on a platform you can run without us, and set up the analytics so every decision after launch is backed by data.",
+    rebrand:"We align the brand and the site as one project, so the new identity and the new pages are designed together and land with a single, coherent voice."
+  };
+  const aboutLine = {
+    website:"site", brand:"identity", app:"product", landing:"page", ecom:"store", rebrand:"brand and site"
+  };
+  const delivSets = {
+    website:["Strategy & sitemap","Custom design, all key pages","Responsive build","CMS so you can edit it yourself","Launch & handover"],
+    brand:["Brand strategy & direction","Logo suite & wordmark","Colour, type & art direction","Brand guidelines","Asset pack & templates"],
+    app:["Flow & screen mapping","Interactive prototype","Component-based build","User testing pass","Deploy & documentation"],
+    landing:["Conversion-focused copy","Custom page design","Fast responsive build","Form & analytics wiring","Launch"],
+    ecom:["Store strategy & IA","Full storefront design","Product & checkout build","Payment & analytics setup","Launch & training"],
+    rebrand:["Brand strategy","Identity & guidelines","Matching site design","Responsive CMS build","Launch & handover"]
+  };
+  const phaseSets = {
+    website:[["Wk 1","Strategy","Positioning, sitemap, direction"],["Wk 2–3","Design","Key pages designed and refined"],["Wk 4–5","Build","Responsive build in the CMS"],["Wk 6","Launch","QA, training, go live"]],
+    brand:[["Wk 1","Discovery","What makes you distinct"],["Wk 2–3","Identity","Core marks and system"],["Wk 4","Refine","Two rounds, locked"],["Wk 5","Handover","Guidelines and assets"]],
+    app:[["Wk 1–2","Map","Flows and screen logic"],["Wk 3","Prototype","Riskiest screens, tested"],["Wk 4–7","Build","Iterative, in your hands"],["Wk 8","Ship","Deploy and document"]],
+    landing:[["Wk 1","Frame","Goal, copy, structure"],["Wk 2","Design & build","Page designed and built"],["Wk 3","Launch","Wire-up and go live"]],
+    ecom:[["Wk 1","Strategy","Journey and IA"],["Wk 2–4","Design","Storefront and product pages"],["Wk 5–7","Build","Store and checkout"],["Wk 8","Launch","Test, train, go live"]],
+    rebrand:[["Wk 1–2","Brand","Strategy and identity"],["Wk 3–4","Design","Site designed on new brand"],["Wk 5–6","Build","Responsive CMS build"],["Wk 7","Launch","QA and handover"]]
+  };
+
+  function firstSentence(txt){
+    const m = txt.trim().match(/^[^.!?]+[.!?]/);
+    return m ? m[0].trim() : txt.trim();
+  }
+
+  function buildProposal(){
+    const client = document.getElementById('clientName').value.trim() || 'the client';
+    const project = document.getElementById('projectName').value.trim() || 'Project proposal';
+    const studio = document.getElementById('studioName').value.trim() || 'Our studio';
+    const studioLine = document.getElementById('studioLine').value.trim() || '';
+    const brief = document.getElementById('brief').value.trim();
+    const t = calc();
+
+    // cover
+    document.getElementById('d-studio-eyebrow').textContent = studio + ' · Proposal';
+    document.getElementById('d-project').textContent = project;
+    document.getElementById('d-client').textContent = client;
+    document.getElementById('d-studio').textContent = studio;
+    document.getElementById('d-date').textContent = new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+
+    // share url slug
+    const slug = client.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,18);
+    document.getElementById('shareUrl').textContent = 'slate.so/p/' + (slug||'proposal') + '-x9k2';
+
+    // understand (the "bit about them", drawn from their brief)
+    const lead = brief ? firstSentence(brief) : (client + ' came to us with a clear goal');
+    document.getElementById('d-understand').textContent =
+      lead.replace(/\.$/,'') + '. You need a ' + aboutLine[state.type] +
+      ' that reflects the quality of what you do and actually moves the numbers that matter to you. That focus shapes every decision below.';
+
+    // about you
+    document.getElementById('d-about-h').textContent = studio;
+    document.getElementById('d-about').textContent =
+      (studioLine ? studioLine + '. ' : '') +
+      "You'll work directly with the people doing the work, no account-manager telephone game, and everything we build is yours to run without us.";
+
+    // approach
+    document.getElementById('d-approach').textContent = approaches[state.type];
+
+    // deliverables (+ addons)
+    const deliv = delivSets[state.type].slice();
+    state.addons.forEach(a=>deliv.push(a.name));
+    const dl = document.getElementById('d-deliv');
+    dl.innerHTML = deliv.map(d=>
+      `<li><span class="tick"><svg width="15" height="15" viewBox="0 0 14 14" fill="none"><path d="M2 7.5L5.5 11L12 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${d}</li>`
+    ).join('');
+
+    // phases
+    const ph = document.getElementById('d-phases');
+    ph.innerHTML = phaseSets[state.type].map(p=>
+      `<div class="phase"><div class="ph-wk">${p[0]}</div><div><div class="ph-nm">${p[1]}</div><div class="ph-ds">${p[2]}</div></div></div>`
+    ).join('');
+
+    // investment
+    const addNames = state.addons.map(a=>a.name);
+    const pkgs = [
+      {nm:'Essential', px:t.essential, rec:false, inc:['Core scope, done well','One revision round','Self-serve handover']},
+      {nm:'Recommended', px:t.recommended, rec:true, inc:['Full scope above','Two revision rounds', ...(addNames.length?[addNames.join(', ')]:['Priority scheduling']),'Launch support']},
+      {nm:'Premium', px:t.premium, rec:false, inc:['Everything in Recommended','Extended revisions','Every add-on included','3 months aftercare']}
+    ];
+    document.getElementById('d-invest').innerHTML = pkgs.map(p=>`
+      <div class="pkg ${p.rec?'rec':''}">
+        ${p.rec?'<span class="p-flag">Recommended</span>':''}
+        <div class="p-nm">${p.nm}</div>
+        <div class="p-px">${money(p.px)}</div>
+        <ul class="p-inc">${p.inc.map(i=>`<li><span class="d">•</span>${i}</li>`).join('')}</ul>
+      </div>`).join('');
+  }
+
+  // ---------- nav ----------
+  function toast(msg){
+    const el=document.getElementById('toast');
+    el.textContent=msg; el.classList.add('show');
+    clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),2200);
+  }
+  function show(which){
+    document.getElementById('screen-calc').classList.toggle('on', which==='calc');
+    document.getElementById('screen-proposal').classList.toggle('on', which==='prop');
+    document.getElementById('st1').className = 'step ' + (which==='calc'?'active':'done');
+    document.getElementById('st2').className = 'step ' + (which==='prop'?'active':'');
+    window.scrollTo({top:0,behavior:'instant'in window?'instant':'auto'});
+  }
+
+  document.getElementById('genBtn').addEventListener('click',()=>{
+    buildProposal();
+    show('prop');
+  });
+  document.getElementById('backBtn').addEventListener('click',()=>show('calc'));
+  document.getElementById('copyBtn').addEventListener('click',function(){
+    const url=document.getElementById('shareUrl').textContent;
+    if(navigator.clipboard) navigator.clipboard.writeText('https://'+url).catch(()=>{});
+    toast('Link copied — ready to send');
+  });
+  document.getElementById('pdfBtn').addEventListener('click',()=>{
+    toast('Opening print dialog…');
+    setTimeout(()=>window.print(),300);
+  });
+  document.getElementById('acceptBtn').addEventListener('click',function(){
+    this.classList.add('done');
+    this.innerHTML='<svg width="16" height="16" viewBox="0 0 14 14" fill="none"><path d="M2 7.5L5.5 11L12 3.5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Accepted — deposit invoice sent';
+    toast('🎉 Proposal accepted');
+  });
+})();
+</script>
+</body>
+</html>
